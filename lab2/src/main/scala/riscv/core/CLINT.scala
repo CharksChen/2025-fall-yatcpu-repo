@@ -46,44 +46,44 @@ class CSRDirectAccessBundle extends Bundle {
 class CLINT extends Module {
   val io = IO(new Bundle {
     // Interrupt signals from peripherals
-    val interrupt_flag = Input(UInt(Parameters.InterruptFlagWidth))
+    val interrupt_flag = Input(UInt(Parameters.InterruptFlagWidth))//中断标志位
 
-    val instruction = Input(UInt(Parameters.InstructionWidth))
-    val instruction_address = Input(UInt(Parameters.AddrWidth))
+    val instruction = Input(UInt(Parameters.InstructionWidth))//CPU当前执行的指令
+    val instruction_address = Input(UInt(Parameters.AddrWidth))//CPU当前执行的指令地址
 
-    val jump_flag = Input(Bool())
-    val jump_address = Input(UInt(Parameters.AddrWidth))
+    val jump_flag = Input(Bool())//CPU是否跳转
+    val jump_address = Input(UInt(Parameters.AddrWidth))//CPU跳转的地址
 
     val interrupt_handler_address = Output(UInt(Parameters.AddrWidth))
     val interrupt_assert = Output(Bool())
 
-    val csr_bundle = new CSRDirectAccessBundle
+    val csr_bundle = new CSRDirectAccessBundle//CSR寄存器直接访问接口
   })
-  val interrupt_enable = io.csr_bundle.mstatus(3)
+  val interrupt_enable = io.csr_bundle.mstatus(3)//读取mstatus寄存器的第3位，表示全局中断使能
   val instruction_address = Mux(
     io.jump_flag,
     io.jump_address,
     io.instruction_address + 4.U,
   )
   //lab2(CLINTCSR)
-  /*
-  val interrupt_enable =
+  
+  val interrupt_enable = io.csr_bundle.mstatus(3)//读取mstatus寄存器的第3位，表示全局中断使能
 
   when(io.interrupt_flag =/= InterruptStatus.None && interrupt_enable) {
-    io.csr_bundle.mstatus_write_data :=
-    io.csr_bundle.mepc_write_data :=
-    io.csr_bundle.mcause_write_data :=
-    io.csr_bundle.direct_write_enable :=
-    io.interrupt_assert :=
-    io.interrupt_handler_address :=
+    io.csr_bundle.mstatus_write_data := io.csr_bundle.mstatus //清除mstatus寄存器的第3位，表示全局中断禁止
+    io.csr_bundle.mepc_write_data := io.csr_bundle.mepc //保存当前指令地址到mepc寄存器
+    io.csr_bundle.mcause_write_data := io.csr_bundle.mcause //保存当前异常原因到mcause寄存器
+    io.csr_bundle.direct_write_enable := false.B
+    io.interrupt_assert := false.B
+    io.interrupt_handler_address := 0.U //跳转到中断处理程序
   }
   .elsewhen(io.instruction === InstructionsEnv.ebreak || io.instruction === InstructionsEnv.ecall) {
-    ......
+    
   }
   .elsewhen(io.instruction === InstructionsRet.mret) {
-    ......
+    
   }.otherwise {
-    ......
+    
   }
-   */
+   
 }

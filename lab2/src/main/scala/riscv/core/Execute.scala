@@ -35,9 +35,9 @@ class Execute extends Module {
     val if_jump_address = Output(UInt(Parameters.DataWidth))
   })
 
-  val opcode = io.instruction(6, 0)
-  val funct3 = io.instruction(14, 12)
-  val funct7 = io.instruction(31, 25)
+  val opcode = io.instruction(6, 0)//提取opcode字段
+  val funct3 = io.instruction(14, 12)//提取funct3字段
+  val funct7 = io.instruction(31, 25)//提取funct7字段
 
   val alu = Module(new ALU)
   val alu_ctrl = Module(new ALUControl)
@@ -73,7 +73,44 @@ class Execute extends Module {
   io.if_jump_address := io.immediate + Mux(opcode === Instructions.jalr, io.reg1_data, io.instruction_address)
   io.mem_alu_result := alu.io.result
   //lab2(CLINTCSR)
-  /*
-  io.csr_reg_write_data :=
-  */
+  
+  //io.csr_reg_write_data :=
+
+  // lab2(CLINTCSR)
+
+  // Step 1: select the CSR source operand 确定源操作数
+  val csr_operand = Mux(
+    funct3(2),//区分寄存器版本和立即数版本
+    Cat(0.U(27.W), io.instruction(19, 15)),//立即数版本，取rs1字段
+    io.reg1_data//寄存器版本，取rs1寄存器数据
+  )
+
+  // Step 2: calculate the new CSR value
+  val csr_new_value = MuxLookup(//根据funct3字段选择CSR操作类型
+    funct3,
+    io.csr_reg_read_data,
+    IndexedSeq(
+      InstructionsTypeCSR.csrrw  -> csr_operand,//csrrw指令，直接写入csr_operand
+      InstructionsTypeCSR.csrrwi -> csr_operand,//csrrwi指令，直接写入csr_operand
+
+      InstructionsTypeCSR.csrrs  ->
+        (io.csr_reg_read_data | csr_operand),//csrrs指令，读取CSR寄存器数据与csr_operand按位或
+      InstructionsTypeCSR.csrrsi ->
+        (io.csr_reg_read_data | csr_operand),//csrrsi指令，读取CSR寄存器数据与csr_operand按位或
+
+      InstructionsTypeCSR.csrrc  ->
+        (io.csr_reg_read_data & (~csr_operand)),//csrrc指令，读取CSR寄存器数据与csr_operand按位与取反
+      InstructionsTypeCSR.csrrci ->
+        (io.csr_reg_read_data & (~csr_operand))//csrrci指令，读取CSR寄存器数据与csr_operand按位与取反
+    )
+  )
+
+  // Step 3: drive the output控制输出
+  io.csr_reg_write_data := Mux(
+    opcode === Instructions.csr,//CSR指令，写入计算出的新值
+    csr_new_value,//写入新值
+    0.U(Parameters.DataWidth)//非CSR指令，写入0
+  )
+
+  
 }

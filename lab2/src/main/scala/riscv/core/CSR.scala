@@ -21,14 +21,14 @@ import riscv.Parameters
 
 object CSRRegister {
   // Refer to Spec. Vol.II Page 8-10
-  val MSTATUS = 0x300.U(Parameters.CSRRegisterAddrWidth)
-  val MIE = 0x304.U(Parameters.CSRRegisterAddrWidth)
-  val MTVEC = 0x305.U(Parameters.CSRRegisterAddrWidth)
-  val MSCRATCH = 0x340.U(Parameters.CSRRegisterAddrWidth)
-  val MEPC = 0x341.U(Parameters.CSRRegisterAddrWidth)
-  val MCAUSE = 0x342.U(Parameters.CSRRegisterAddrWidth)
-  val CycleL = 0xc00.U(Parameters.CSRRegisterAddrWidth)
-  val CycleH = 0xc80.U(Parameters.CSRRegisterAddrWidth)
+  val MSTATUS = 0x300.U(Parameters.CSRRegisterAddrWidth)//全局中断使能和陷阱
+  val MIE = 0x304.U(Parameters.CSRRegisterAddrWidth)//各类机器中断的局部使能
+  val MTVEC = 0x305.U(Parameters.CSRRegisterAddrWidth)//中断处理入口地址
+  val MSCRATCH = 0x340.U(Parameters.CSRRegisterAddrWidth)//机器模式下的临时寄存器
+  val MEPC = 0x341.U(Parameters.CSRRegisterAddrWidth)//返回保存PC
+  val MCAUSE = 0x342.U(Parameters.CSRRegisterAddrWidth)//中断原因
+  val CycleL = 0xc00.U(Parameters.CSRRegisterAddrWidth)//周期计数器低32位
+  val CycleH = 0xc80.U(Parameters.CSRRegisterAddrWidth)//周期计数器高32位
 }
 
 class CSR extends Module {
@@ -72,12 +72,41 @@ class CSR extends Module {
 
   //lab2(CLINTCSR)
   //what data should be passed from csr to clint (Note: what should clint see is the next state of the CPU)
-  /*
-  io.clint_access_bundle.mstatus :=
-  io.clint_access_bundle.mtvec :=
-  io.clint_access_bundle.mcause :=
-  io.clint_access_bundle.mepc :=
-  */
+
+  
+  // Forward the next CSR state to CLINT.
+  // If a CSR instruction writes this register in the current cycle,
+  // CLINT sees the EX result instead of the old register value.
+
+  io.clint_access_bundle.mstatus := Mux(
+    io.reg_write_enable_id &&
+      (io.reg_write_address_id === CSRRegister.MSTATUS),//CPU有没有发出CSR写指令，并且写的地址是mstatus
+    io.reg_write_data_ex,//如果是，就把EX阶段的写入数据传给CLINT
+    mstatus//否则就把当前的mstatus传给CLINT
+  )
+
+  io.clint_access_bundle.mtvec := Mux(//向CLINT提供最新中断向量表地址
+    io.reg_write_enable_id &&
+      (io.reg_write_address_id === CSRRegister.MTVEC),
+    io.reg_write_data_ex,
+    mtvec
+  )
+
+  io.clint_access_bundle.mcause := Mux(//向CLINT提供最新的异常原因状态
+    io.reg_write_enable_id &&
+      (io.reg_write_address_id === CSRRegister.MCAUSE),
+    io.reg_write_data_ex,
+    mcause
+  )
+
+  io.clint_access_bundle.mepc := Mux(//向CLINT提供最新的异常返回地址
+    io.reg_write_enable_id &&
+      (io.reg_write_address_id === CSRRegister.MEPC),
+    io.reg_write_data_ex,
+    mepc
+  )
+  
+  
 
   when(io.clint_access_bundle.direct_write_enable) {
     mstatus := io.clint_access_bundle.mstatus_write_data
