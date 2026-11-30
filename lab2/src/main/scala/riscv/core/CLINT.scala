@@ -74,6 +74,7 @@ class CLINT extends Module {
     io.csr_bundle.mepc_write_data := io.csr_bundle.mepc //保存当前指令地址到mepc寄存器
     io.csr_bundle.mcause_write_data := io.csr_bundle.mcause //保存当前异常原因到mcause寄存器
     io.csr_bundle.direct_write_enable := false.B
+    
     io.interrupt_assert := false.B
     io.interrupt_handler_address := 0.U //跳转到中断处理程序
   }
