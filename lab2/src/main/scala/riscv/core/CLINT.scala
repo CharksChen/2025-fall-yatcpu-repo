@@ -66,7 +66,7 @@ class CLINT extends Module {
     io.instruction_address + 4.U,
   )
   //lab2(CLINTCSR)
-  
+  /*
   val interrupt_enable = io.csr_bundle.mstatus(3)//读取mstatus寄存器的第3位，表示全局中断使能
 
   when(io.interrupt_flag =/= InterruptStatus.None && interrupt_enable) {
@@ -85,5 +85,5 @@ class CLINT extends Module {
   }.otherwise {
     
   }
-   
+   */
 }
