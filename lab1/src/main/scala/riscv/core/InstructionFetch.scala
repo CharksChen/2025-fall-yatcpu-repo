@@ -43,12 +43,17 @@ class InstructionFetch extends Module {//创建一个名为 InstructionFetch 的
   */
 
   when(io.instruction_valid) {
+    // 取指本身：把内存读回的指令数据直接作为当前指令输出（组合逻辑，立即生效）
     io.instruction := io.instruction_read_data
     // lab1(InstructionFetch)
+    // 下面是 lab1 要求补全的部分：决定下一拍 PC 是多少。
+    // PC 是取指模块里唯一的寄存器（状态单元），只有它需要跨周期保存；
+    // 跳转目标由 Execute 模块在同一周期内用组合逻辑算出，经 jump_flag /
+    // jump_address 反馈回来，所以本拍就能决定下一拍的 PC，不用多等一个周期。
     when(io.jump_flag_id) {
-     pc := io.jump_address_id
+     pc := io.jump_address_id // 要求跳转：下一拍 PC = Execute 算出的跳转目标地址
      }.otherwise {
-     pc := pc + 4.U
+     pc := pc + 4.U // 顺序执行：下一拍 PC = 当前 PC + 4（RV32I 指令定长 32 位、占 4 个字节，字节寻址所以 +4 而不是 +1）
 
      }  
     //空白处只需决定指令有效时下一个pc是多少,因为无效时保持原来的pc不变，只用关注变化就行
@@ -64,8 +69,10 @@ class InstructionFetch extends Module {//创建一个名为 InstructionFetch 的
 
 
   }.otherwise{
-    pc := pc       //指令无效时保持pc
+    pc := pc       //指令无效时保持pc（不取指、不前进，等有效信号再动）
     io.instruction := 0x00000013.U    //将输出的指令设为 0x00000013，这是 RISC-V 中常用的空操作指令 NOP 的机器码。
+    // 0x00000013 = addi x0, x0, 0：写 x0、加 0，执行后没有任何副作用。
+    // 这样做是为了让译码器收到一条无害指令，不会产生乱控制信号去写寄存器或内存。
   }
   io.instruction_address := pc    //将pc的值作为取值地址输出到io.instruction_address
 }

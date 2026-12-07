@@ -232,6 +232,8 @@ val immediate = MuxLookup(
 
 
   // lab1(InstructionDecode)
+  // 以下 4 个信号是 lab1 要求补全的译码输出：ex_aluop2_source、
+  // memory_read_enable、memory_write_enable、wb_reg_write_source。
 
 
 /*究竟要补什么，从前面来看，很明显补充对ALU第二个操作数来源
@@ -245,6 +247,9 @@ val immediate = MuxLookup(
 | `jal` | 目标地址为 `PC + offset` | 立即数 |  
 */
 
+  // 操作数 2 的来源只由指令“格式”决定，与具体做哪种运算无关：
+  // R 型（opcode 0110011）两个操作数都在寄存器里；其余格式（I / L / S / B / J）
+  // 的第二个操作数一定是立即数，所以只用 opcode 判断一次就够了，不用看 funct3。
   io.ex_aluop2_source := Mux(
     opcode === InstructionTypes.RM, 
     ALUOp2Source.Register,
@@ -256,10 +261,17 @@ val immediate = MuxLookup(
 | `S`，例如 `sw` | 否 | 是 |
 | 算术、分支、跳转等 | 否 | 否 |
 */  
+  // 访存使能只由 opcode 决定：L 型（0000011）读、S 型（0100011）写。
+  // 一条指令不可能同时读写内存，所以这两个信号不会同时为真；
+  // 读到的数据在 MemoryAccess 阶段按 funct3 做字节选择与符号/零扩展。
   io.memory_read_enable := (opcode === InstructionTypes.L)
   io.memory_write_enable := (opcode === InstructionTypes.S)
 
 
+  // 写回数据来源是三选一，用嵌套 Mux 按优先级判断：先看是不是 load，
+  // 再看是不是 jal/jalr，最后默认 ALU 结果。
+  // NextInstructionAddress 是 PC + 4（返回地址），由 WriteBack 模块根据
+  // instruction_address 算出；load 的结果只能来自内存，ALU 在这里只算了地址。
   io.wb_reg_write_source := Mux(//写回寄存器的来源
     opcode === InstructionTypes.L,     //就是判断“当前指令是否属于加载指令”
     RegWriteSource.Memory,

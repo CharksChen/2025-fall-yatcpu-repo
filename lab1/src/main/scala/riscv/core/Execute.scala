@@ -35,8 +35,10 @@ class Execute extends Module {
     val aluop2_source = Input(UInt(1.W))//ALU操作数2的来源选择信号，0表示来自寄存器2，1表示来自立即数
 
     val mem_alu_result = Output(UInt(Parameters.DataWidth))//ALU运算结果，供访存模块使用
-    val if_jump_flag = Output(Bool())//是否跳转的标志，供译码模块使用
-    val if_jump_address = Output(UInt(Parameters.DataWidth))//跳转地址，供译码模块使用
+    // 注意：下面两个信号是给取指模块（InstructionFetch）用的——在 CPU.scala 里
+    // 接到 inst_fetch.io.jump_flag_id / jump_address_id，取指模块据此决定下一拍 PC
+    val if_jump_flag = Output(Bool())//是否跳转的标志，供取指模块使用
+    val if_jump_address = Output(UInt(Parameters.DataWidth))//跳转地址，供取指模块使用
   })
 
   val opcode = io.instruction(6, 0)
@@ -56,16 +58,19 @@ class Execute extends Module {
 
   //补充部分很明显就是补做什么运算、操作数 1、操作数 2
 
+  // ALU 本身不知道做什么运算，它只算 func(op1, op2)；“做什么运算”由 ALUControl
+  // 根据 opcode / funct3 / funct7 查表决定，Execute 只负责把这个结果转接给 ALU。
+  // 如果这里接错，ALU 就会算错（例如该做 sub 却做了 add）。
   alu.io.func := alu_ctrl.io.alu_funct//ALUControl 的输出 → ALU 的输入
 
   alu.io.op1 := Mux(//根据 aluop1_source 选择 ALU 的第一个操作数
     io.aluop1_source === ALUOp1Source.InstructionAddress,
-    io.instruction_address,
-    io.reg1_data
+    io.instruction_address, // 选 PC：auipc / jal / B 型要算 PC + 立即数（跳转目标地址）
+    io.reg1_data // 选寄存器 1：其余指令的操作数 1 来自寄存器堆
   )
   alu.io.op2 := Mux(io.aluop2_source === ALUOp2Source.Immediate,//根据 aluop2_source 选择 ALU 的第二个操作数
-    io.immediate,
-    io.reg2_data
+    io.immediate, // 选立即数：除 R 型外的所有指令（I / L / S / B / J 型）
+    io.reg2_data // 选寄存器 2：只有 R 型两个操作数都在寄存器里
   )
 
   // lab1(Execute) end

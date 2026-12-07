@@ -32,7 +32,7 @@ class CPU extends Module {
   io.deviceSelect := mem.io.memory_bundle.address(Parameters.AddrBits - 1, Parameters.AddrBits - Parameters.SlaveDeviceCountBits)
 
   inst_fetch.io.jump_address_id := ex.io.if_jump_address//执行模块计算“是否跳转、跳到哪里”，取指模块接收这些信号，决定 PC 下一拍的值
-  inst_fetch.io.jump_flag_id := ex.io.if_jump_flag
+  inst_fetch.io.jump_flag_id := ex.io.if_jump_flag//与上一行成对出现：是否跳转的标志，同样由执行模块算出、取指模块接收
   inst_fetch.io.instruction_valid := io.instruction_valid// 取指模块接收外部内存的指令有效信号，决定是否更新 PC
   inst_fetch.io.instruction_read_data := io.instruction// 取指模块接收外部内存的指令数据，供译码模块使用
   io.instruction_address := inst_fetch.io.instruction_address//  CPU 模块的输出端口，输出当前机器指令的地址,即 PC
@@ -49,6 +49,10 @@ class CPU extends Module {
   id.io.instruction := inst_fetch.io.instruction//  译码模块接收取指模块的当前机器指令，解析指令，生成控制信号
 
   // lab1(cpu)
+  // 以下 7 根线是 lab1 要求补全的连线：把 Execute 模块的 7 个输入接到正确的来源。
+  // 补完后 Execute 的每个输入都有了驱动——Chisel 里输入悬空编译会报错，所以
+  // 漏接任何一根线都过不了编译；按数据通路图分三组记：指令与 PC 来自取指模块，
+  // 两个源操作数来自寄存器堆，立即数与两个选择信号来自译码模块。
    
  /*
 | 执行模块输入 | 需要什么 | 谁能提供 |
