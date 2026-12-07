@@ -54,11 +54,12 @@ class CLINT extends Module {
   val io = IO(new Bundle {
     // Interrupt signals from peripherals
     // 外设送来的请求；请求存在并不保证CPU最终接纳中断。
-    val interrupt_flag = Input(UInt(Parameters.InterruptFlagWidth))//中断标志位
+    val interrupt_flag = Input(UInt(Parameters.InterruptFlagWidth))
 
-    val instruction = Input(UInt(Parameters.InstructionWidth))//CPU当前执行的指令
-    val instruction_address = Input(UInt(Parameters.AddrWidth))//CPU当前执行的指令地址
+    val instruction = Input(UInt(Parameters.InstructionWidth))
+    val instruction_address = Input(UInt(Parameters.AddrWidth))
 
+    // 当前指令执行跳转时，硬件中断的返回PC应选跳转目标而非PC+4。
     val jump_flag = Input(Bool())
     val jump_address = Input(UInt(Parameters.AddrWidth))
 
@@ -66,9 +67,11 @@ class CLINT extends Module {
     // 通知IF下个周期选择interrupt_handler_address。
     val interrupt_assert = Output(Bool())
 
-    val csr_bundle = new CSRDirectAccessBundle//CSR寄存器直接访问接口
+    val csr_bundle = new CSRDirectAccessBundle
   })
+  // 读取MIE总中断使能位；本拍关闭MIE必须能及时阻止硬件中断。
   val interrupt_enable = io.csr_bundle.mstatus(3)
+  // 局部instruction_address是正常执行完本指令后的下一PC；若跳转就取jump_address，否则PC+4。
   val instruction_address = Mux(
     io.jump_flag,
     io.jump_address,
@@ -77,24 +80,23 @@ class CLINT extends Module {
   // 实验留白：分情况考虑硬件中断、ecall/ebreak、mret、默认输出；每条分支需完整驱动输出。实验规定ecall时mepc=PC+4，这是教学简化。
   //lab2(CLINTCSR)
   /*
-  val interrupt_enable = io.csr_bundle.mstatus(3)//读取mstatus寄存器的第3位，表示全局中断使能
+  val interrupt_enable =
 
   when(io.interrupt_flag =/= InterruptStatus.None && interrupt_enable) {
-    io.csr_bundle.mstatus_write_data := io.csr_bundle.mstatus //清除mstatus寄存器的第3位，表示全局中断禁止
-    io.csr_bundle.mepc_write_data := io.csr_bundle.mepc //保存当前指令地址到mepc寄存器
-    io.csr_bundle.mcause_write_data := io.csr_bundle.mcause //保存当前异常原因到mcause寄存器
-    io.csr_bundle.direct_write_enable := false.B
-    
-    io.interrupt_assert := false.B
-    io.interrupt_handler_address := 0.U //跳转到中断处理程序
+    io.csr_bundle.mstatus_write_data :=
+    io.csr_bundle.mepc_write_data :=
+    io.csr_bundle.mcause_write_data :=
+    io.csr_bundle.direct_write_enable :=
+    io.interrupt_assert :=
+    io.interrupt_handler_address :=
   }
   .elsewhen(io.instruction === InstructionsEnv.ebreak || io.instruction === InstructionsEnv.ecall) {
-    
+    ......
   }
   .elsewhen(io.instruction === InstructionsRet.mret) {
-    
+    ......
   }.otherwise {
-    
+    ......
   }
    */
 }
