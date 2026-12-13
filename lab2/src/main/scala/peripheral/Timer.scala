@@ -42,5 +42,32 @@ class Timer extends Module {
 
   // 实验留白：补全MMIO读写、按strobe写寄存器、计数器更新与中断脉冲。TimerTest验证0x4写limit和0x8写0关闭定时器。
   //lab2(CLINTCSR)
+  io.bundle.read_data := MuxLookup(
+    io.bundle.address,
+    0.U,
+    IndexedSeq(
+      0x0.U -> count,
+      0x4.U -> limit,
+      0x8.U -> enabled.asUInt
+    )
+  )
+  
+  when(count >= limit) {
+    count := 0.U
+  }.otherwise {
+    count := count + 1.U
+  }
+
+  when(io.bundle.write_enable) {
+    when(io.bundle.address === 0x4.U) {
+      limit := io.bundle.write_data
+      count := 0.U
+    }.elsewhen(io.bundle.address === 0x8.U) {
+      enabled := io.bundle.write_data =/= 0.U
+    }
+  }
+
+  val threshold = Mux(limit >= 10.U, limit - 10.U, limit)
+  io.signal_interrupt := enabled && (count >= threshold)
   //finish the read-write for count,limit,enabled. And produce appropriate signal_interrupt
 }

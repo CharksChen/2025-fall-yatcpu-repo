@@ -18,7 +18,7 @@ CLINT是组合逻辑中断控制器，不是Timer。读取外设请求/当前指
 package riscv.core
 
 import chisel3._
-import chisel3.util.MuxLookup
+import chisel3.util.{Cat, MuxLookup}
 import riscv.Parameters
 
 // 输入中断类型编码（教学项目定义），不是mcause的完整编码。
@@ -79,24 +79,59 @@ class CLINT extends Module {
   )
   // 实验留白：分情况考虑硬件中断、ecall/ebreak、mret、默认输出；每条分支需完整驱动输出。实验规定ecall时mepc=PC+4，这是教学简化。
   //lab2(CLINTCSR)
-  /*
-  val interrupt_enable =
+  
 
-  when(io.interrupt_flag =/= InterruptStatus.None && interrupt_enable) {
-    io.csr_bundle.mstatus_write_data :=
-    io.csr_bundle.mepc_write_data :=
-    io.csr_bundle.mcause_write_data :=
-    io.csr_bundle.direct_write_enable :=
-    io.interrupt_assert :=
-    io.interrupt_handler_address :=
+  when(io.interrupt_flag =/= InterruptCode.None && interrupt_enable) {
+        io.csr_bundle.mstatus_write_data := Cat(
+          io.csr_bundle.mstatus(31, 8),
+          io.csr_bundle.mstatus(3),
+          io.csr_bundle.mstatus(6, 4),
+          0.U(1.W),
+          io.csr_bundle.mstatus(2, 0)
+        )
+    io.csr_bundle.mepc_write_data := instruction_address
+    io.csr_bundle.mcause_write_data := Mux(io.interrupt_flag(0), 0x80000007L.U, 0x8000000BL.U)
+    io.csr_bundle.direct_write_enable := true.B
+    io.interrupt_assert := true.B
+    io.interrupt_handler_address := io.csr_bundle.mtvec
   }
   .elsewhen(io.instruction === InstructionsEnv.ebreak || io.instruction === InstructionsEnv.ecall) {
-    ......
+        io.csr_bundle.mstatus_write_data := Cat(
+        io.csr_bundle.mstatus(31, 8),
+        io.csr_bundle.mstatus(3),
+        io.csr_bundle.mstatus(6, 4),
+        0.U(1.W),
+        io.csr_bundle.mstatus(2, 0)
+      )
+      io.csr_bundle.mepc_write_data := instruction_address
+      io.csr_bundle.mcause_write_data := Mux(
+        io.instruction === InstructionsEnv.ecall,
+        0x0000000BL.U,
+        0x00000003L.U
+       )
+      io.csr_bundle.direct_write_enable := true.B
+      io.interrupt_assert := true.B
+      io.interrupt_handler_address := io.csr_bundle.mtvec
   }
   .elsewhen(io.instruction === InstructionsRet.mret) {
-    ......
+      io.csr_bundle.mstatus_write_data := Cat(
+      io.csr_bundle.mstatus(31, 4),
+      io.csr_bundle.mstatus(7),
+      io.csr_bundle.mstatus(2, 0)
+    )
+    io.csr_bundle.mepc_write_data := io.csr_bundle.mepc
+    io.csr_bundle.mcause_write_data := io.csr_bundle.mcause
+    io.csr_bundle.direct_write_enable := true.B
+    io.interrupt_assert := true.B
+    io.interrupt_handler_address := io.csr_bundle.mepc
   }.otherwise {
-    ......
+    io.csr_bundle.mstatus_write_data := io.csr_bundle.mstatus
+    io.csr_bundle.mepc_write_data := io.csr_bundle.mepc
+    io.csr_bundle.mcause_write_data := io.csr_bundle.mcause
+    io.csr_bundle.direct_write_enable := false.B
+    io.interrupt_assert := false.B
+    io.interrupt_handler_address := 0.U
+    
   }
-   */
+   
 }
