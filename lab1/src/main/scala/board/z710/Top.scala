@@ -24,6 +24,8 @@ import riscv.core.{CPU, ProgramCounter}
 // Zybo Z7-10（z710）顶层：CPU + 内存 + UART，默认程序 say_goodbye.asmbin，
 // 经串口输出；无显示外设，只用 1 个 LED 作运行指示。
 // 上电先由 ROMLoader 把程序从 InstructionROM 搬进内存，搬完 CPU 才开始取指执行。
+// 程序由构造参数 binaryFilename 选定（生成器传 say_goodbye.asmbin），串口 115200；
+// 显示外设与 Timer 在此板未启用，下方注释掉的实例化是预留位置。
 class Top(binaryFilename: String = "say_goodbye.asmbin") extends Module {
   val io = IO(new Bundle() {
     val tx = Output(Bool())
@@ -67,6 +69,8 @@ class Top(binaryFilename: String = "say_goodbye.asmbin") extends Module {
   CPU_tick := CPU_clkdiv === 0.U
   CPU_clkdiv := CPU_next
 
+  // 只有 CPU 在四分频时钟域（25MHz/4）；UART 与 LED 计数跑 25MHz，
+  // 波特率分频因此按 clock_freq=25MHz 计算。
   withClock(CPU_tick.asClock) {
     val cpu = Module(new CPU)
     // cpu.io.interrupt_flag := Cat(uart.io.signal_interrupt, timer.io.signal_interrupt)
@@ -93,6 +97,7 @@ class Top(binaryFilename: String = "say_goodbye.asmbin") extends Module {
     }
 
     // 注意：下面这段与上面重复，按 last-connect 会覆盖上面的设备译码（给定代码，未改）
+    // 后果：按此覆盖，0x4000_0000 的访问最终落到内存而非 UART，串口通路被截断。
     when(!rom_loader.io.load_finished) {
       rom_loader.io.bundle <> mem.io.bundle
       cpu.io.memory_bundle.read_data := 0.U
@@ -108,6 +113,7 @@ class Top(binaryFilename: String = "say_goodbye.asmbin") extends Module {
     }
   }
 
+  // LED 闪烁由板载时钟独立计数，CPU 卡死它也照闪，不能当作程序在跑的证据。
   // LED 每秒闪烁一次，作运行指示
   
   val led_count = RegInit(0.U(32.W))

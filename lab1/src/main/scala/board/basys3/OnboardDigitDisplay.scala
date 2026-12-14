@@ -18,6 +18,8 @@ import chisel3._
 
 // Basys3 四位数码管动态扫描：digit_mask 低电平有效，轮流只点亮一位，
 // 靠视觉暂留看起来四位同时亮。
+// 扫描在板载时钟下跑：每位点亮 2^16 个周期，100MHz 时约 0.66ms，
+// 四位一帧约 2.6ms（约 380Hz），远高于人眼可察觉的闪烁频率。
 class OnboardDigitDisplay extends Module {
   val io = IO(new Bundle {
     val digit_mask = Output(UInt(4.W))
@@ -28,6 +30,7 @@ class OnboardDigitDisplay extends Module {
 
   counter := counter + 1.U
   // counter 每溢出一次（2^16 个周期）把点亮位循环左移一位
+  // 左移后把移出的最高位加回最低位，让唯一的 0 在四位间循环（0111→1110→…）
   when(counter === 0.U) {
     digit_mask := (digit_mask << 1.U).asUInt + digit_mask(3)
   }

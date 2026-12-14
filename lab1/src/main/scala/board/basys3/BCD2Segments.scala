@@ -18,6 +18,8 @@ import chisel3._
 import chisel3.util._
 
 // Basys3 七段数码管译码：4 位值（0~9 及 A~F）查表得到段码，低电平点亮。
+// 段码位序为 {dp, a, b, c, d, e, f, g}，0 点亮、1 熄灭；
+// A~F 额外点亮小数点（最高位为 0），与数字区分。纯组合逻辑，无时钟。
 class BCD2Segments extends Module {
   val io = IO(new Bundle {
     val bcd = Input(UInt(4.W))
@@ -27,6 +29,7 @@ class BCD2Segments extends Module {
   val bcd = io.bcd
   val segs = Wire(UInt(8.W))
 
+  // 16 种输入已全覆盖，默认值实际取不到，仅作兜底
   // 查表译码；默认值 0xFF 表示全灭
   segs := MuxLookup(
     bcd,

@@ -23,6 +23,8 @@ import riscv.core.{CPU, ProgramCounter}
 // PYNQ 顶层：CPU + 内存 + HDMI 字符显示，固化程序 hello.asmbin。
 // 上电先由 ROMLoader 把程序从 InstructionROM 搬进内存，搬完 CPU 才开始取指执行。
 // 无开关与数码管，4 个 LED 常亮。
+// 换程序只需改 binaryFilename 并重新生成 Verilog；HDMI 时序与 TMDS 编码
+// 都在 HDMIDisplay 内，本顶层只把 CharacterDisplay 的 rgb 喂给它。
 class Top extends Module {
   val binaryFilename = "hello.asmbin"
   val io = IO(new Bundle() {
@@ -59,6 +61,7 @@ class Top extends Module {
   CPU_tick := CPU_clkdiv === 0.U
   CPU_clkdiv := CPU_next
 
+  // 只有 CPU 在四分频时钟域，内存与显示跑板载时钟。
   withClock(CPU_tick.asClock) {
     val cpu = Module(new CPU)
     cpu.io.debug_read_address := 0.U
@@ -81,8 +84,10 @@ class Top extends Module {
     }
   }
 
+  // LED 恒亮只是上电指示，与 CPU 是否在执行无关。
   io.led := 15.U(4.W)
 
+  // 坐标与 video_on 来自 HDMI 扫描时序，字符显存由 CPU 写 0x2000_0000 段填充。
   display.io.x := hdmi_display.io.x
   display.io.y := hdmi_display.io.y
   display.io.video_on := hdmi_display.io.video_on

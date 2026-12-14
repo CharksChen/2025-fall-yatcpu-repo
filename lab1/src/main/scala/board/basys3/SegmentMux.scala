@@ -19,6 +19,8 @@ import chisel3.util._
 
 // 按 digit_mask 选出 16 位数中当前点亮位对应的 4 位，
 // 再送 BCD2Segments 译成段码。
+// numbers 按十六进制显示：0111（最左位）取最高 4 位，1110（最右位）取最低 4 位，
+// 中间两位依次类推，与 LED 的 16 位值一一对应。
 class SegmentMux extends Module {
   val io = IO(new Bundle {
     val digit_mask = Input(UInt(4.W))

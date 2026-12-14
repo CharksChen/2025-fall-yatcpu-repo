@@ -29,6 +29,8 @@ object BootStates extends ChiselEnum {
 // Basys3 顶层：CPU + 内存 + VGA 字符显示，固化程序 tetris.asmbin（俄罗斯方块）。
 // 上电先由 ROMLoader 把程序从 InstructionROM 搬进内存，搬完 CPU 才开始取指执行。
 // 拨码开关选内存调试地址，LED 与数码管显示读到的值；开关全关时数码管显示 SYSU。
+// 换程序只需改 binaryFilename 指向另一个 .asmbin 并重新生成 Verilog；
+// ROM 容量由文件大小决定，ROMLoader 按 capacity 搬完整段程序。
 class Top extends Module {
   val binaryFilename = "tetris.asmbin"
   val io = IO(new Bundle {
@@ -69,6 +71,8 @@ class Top extends Module {
   CPU_tick := CPU_clkdiv === 0.U
   CPU_clkdiv := CPU_next
 
+  // 只有 CPU 在四分频时钟域；内存、显示与 ROMLoader 仍跑板载时钟，
+  // 总线信号因此每个 CPU 周期保持多个板载周期，外设看到的是稳定值。
   withClock(CPU_tick.asClock) {
     val cpu = Module(new CPU)
     cpu.io.debug_read_address := 0.U
@@ -93,12 +97,15 @@ class Top extends Module {
   io.hsync := vga_display.io.hsync
   io.vsync := vga_display.io.vsync
 
+  // VGADisplay 只产生扫描时序（x/y/video_on 与同步信号），
+  // CharacterDisplay 按坐标查字符显存出 rgb；显存由 CPU 写 0x2000_0000 段填充。
   display.io.x := vga_display.io.x
   display.io.y := vga_display.io.y
   display.io.video_on := vga_display.io.video_on
 
   io.rgb := display.io.rgb
 
+  // 调试读走内存的独立端口，不与 CPU 抢总线，拨开关不影响程序运行。
   // 调试读：开关高 15 位作字地址，switch(0) 选 LED 显示高/低 16 位
   mem.io.debug_read_address := io.switch(15, 1).asUInt << 2
   io.led := Mux(
@@ -117,6 +124,7 @@ class Top extends Module {
   seg_mux.io.digit_mask := io.digit_mask
   seg_mux.io.numbers := io.led
 
+  // SYSU 是纯硬件生成的（见 SYSULogo），亮起不代表 CPU 已在跑程序。
   // 开关全关显示 SYSU，否则以十六进制显示调试值（与 LED 相同）
   io.segs := MuxLookup(
     io.switch,
