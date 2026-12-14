@@ -111,10 +111,11 @@ class Top extends Module {
     }
   }
 
-  // 注意：lab2 这里漏接了 display.io.video_on（lab1 有此连接），给定代码未改；
-  // CharacterDisplay 用它区分有效显示区与消隐区，缺接会影响 rgb 输出。
+  // 已修复：补接 display.io.video_on（lab2 给定代码漏接，lab1 原有此连接），
+  // 供 CharacterDisplay 区分 640×480 有效显示区与消隐区。
   display.io.x := vga_display.io.x
   display.io.y := vga_display.io.y
+  display.io.video_on := vga_display.io.video_on
 
   io.hsync := vga_display.io.hsync
   io.vsync := vga_display.io.vsync

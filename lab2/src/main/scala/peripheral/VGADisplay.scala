@@ -133,7 +133,7 @@ class VGADisplay extends Module {
   io.vsync := sync.io.vsync
   io.x := sync.io.x
   io.y := sync.io.y
-  // 已知 bug（给定代码，勿改）：video_on 误接 sync.io.y 而非 sync.io.video_on，
-  // 实际取 y 的最低位，效果是隔行才允许输出像素；验收时按代码实际行为说明。
-  io.video_on := sync.io.y // 已知 bug（给定代码）：应接 sync.io.video_on，此处误接 y，未修复
+  // 已修复：给定代码原误接为 sync.io.y（截断取 y 最低位导致画面隔行横条纹），
+  // 改为连接 sync.io.video_on，使 640×480 有效区与消隐期正确控制像素输出。
+  io.video_on := sync.io.video_on
 }
