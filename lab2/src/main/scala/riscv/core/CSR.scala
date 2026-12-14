@@ -112,6 +112,9 @@ class CSR extends Module {
   io.reg_read_data := MuxLookup(io.reg_read_address_id, 0.U, regLUT)
   io.debug_reg_read_data := MuxLookup(io.debug_reg_read_address, 0.U,regLUT)
 
+  // 实验留白：CLINT应看到CPU本拍将生效的CSR状态。特别是CSR指令同拍清除MIE时，不能再按旧状态响应中断。注意组合前递与避免反馈环。
+  //lab2(CLINTCSR)
+  //what data should be passed from csr to clint (Note: what should clint see is the next state of the CPU)
   // 【重点】前递（forwarding）解决同拍读写冲突：CSR 指令本拍写 mstatus
   // 清 MIE 时，寄存器要到时钟沿才更新，但 CLINT 本拍就要判断接不接中断；
   // 若 CLINT 看旧值，就会把软件刚关掉的中断又接纳进来。

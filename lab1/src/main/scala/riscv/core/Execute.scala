@@ -72,6 +72,10 @@ class Execute extends Module {
   alu_ctrl.io.funct3 := funct3
   alu_ctrl.io.funct7 := funct7
 
+  // lab1(Execute)
+
+  //补充部分很明显就是补做什么运算、操作数 1、操作数 2
+
   // 【重点】补全的三根线逐根讲：
   // ① alu.io.func：把 ALUControl 查表得出的运算种类转交给 ALU 执行，
   //    这根线断了 ALU 就永远做默认运算（zero），所有运算类指令全废。
@@ -99,6 +103,7 @@ class Execute extends Module {
     io.immediate,
     io.reg2_data
   )
+  // lab1(Execute) end
 
 
   // 结果直接透传：本模块不再加工，用不用、怎么用由访存和写回决定。

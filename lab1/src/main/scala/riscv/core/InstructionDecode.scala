@@ -259,6 +259,25 @@ class InstructionDecode extends Module {
 
 
 
+  // lab1(InstructionDecode)
+  // 以下 4 个信号是 lab1 要求补全的译码输出：ex_aluop2_source、
+  // memory_read_enable、memory_write_enable、wb_reg_write_source。
+
+
+/*究竟要补什么，从前面来看，很明显补充对ALU第二个操作数来源
+| 指令 | ALU 计算 | 第二个输入 |
+| `add x3, x1, x2` | `x1 + x2` | 寄存器 |
+| `sub x3, x1, x2` | `x1 - x2` | 寄存器 |
+| `addi x3, x1, 5` | `x1 + 5` | 立即数 |
+| `lw x3, 8(x1)` | 地址为 `x1 + 8` | 立即数 |
+| `sw x3, 8(x1)` | 地址为 `x1 + 8` | 立即数 |
+| `beq x1, x2, offset` | 目标地址为 `PC + offset` | 立即数 |
+| `jal` | 目标地址为 `PC + offset` | 立即数 |  
+*/
+
+  // 操作数 2 的来源只由指令“格式”决定，与具体做哪种运算无关：
+  // R 型（opcode 0110011）两个操作数都在寄存器里；其余格式（I / L / S / B / J）
+  // 的第二个操作数一定是立即数，所以只用 opcode 判断一次就够了，不用看 funct3。
   // 【重点】补全的四个控制信号逐个讲清判据与理由：
   // ① ex_aluop2_source：只有 R 型（RM）的第二操作数是寄存器 rs2，
   //    其余指令（I 型运算、load/store 地址、跳转目标、lui/auipc）
@@ -300,6 +319,7 @@ class InstructionDecode extends Module {
       RegWriteSource.ALUResult
     )
   )
+  // lab1(InstructionDecode) end
 
 
 

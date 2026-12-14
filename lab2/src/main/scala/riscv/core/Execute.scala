@@ -121,6 +121,13 @@ class Execute extends Module {
   // 分支/jal 它是目标（与 if_jump_address 重复算了一份，通路简单优先）。
   // 普通算术结果照旧送往MEM/WB，不要用CSR新值覆盖它。
   io.mem_alu_result := alu.io.result
+  // 实验留白：CSRRW(I)新值=源操作数；CSRRS(I)=旧值|源；CSRRC(I)=旧值&~源。funct3高位区分寄存器版与立即数版；zimm取instruction[19:15]零扩展。
+  //lab2(CLINTCSR)
+  
+  //io.csr_reg_write_data :=
+
+  // lab2(CLINTCSR)
+
   // 【重点】CSR 新值计算是 lab2 学生填写部分，核心是读-改-写三选一：
   // 先选源操作数（寄存器 rs1 或 5 位立即数 zimm），再按 funct3 决定
   // 直接覆盖、按位或置位、按位与清位，最后只对 CSR 指令输出。

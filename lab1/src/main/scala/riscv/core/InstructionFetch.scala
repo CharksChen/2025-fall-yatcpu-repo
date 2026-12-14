@@ -66,6 +66,11 @@ class InstructionFetch extends Module {
     // 前提是外部指令内存能同周期返回数据（组合读或已预取）。
     // 指令有效时直接透传读回的指令（组合逻辑）
     io.instruction := io.instruction_read_data
+    // lab1(InstructionFetch)
+    // 下面是 lab1 要求补全的部分：决定下一拍 PC 是多少。
+    // PC 是取指模块里唯一的寄存器（状态单元），只有它需要跨周期保存；
+    // 跳转目标由 Execute 模块在同一周期内用组合逻辑算出，经 jump_flag /
+    // jump_address 反馈回来，所以本拍就能决定下一拍的 PC，不用多等一个周期。
     // 【重点】补全的是下一拍 PC 的二选一，这就是单周期 CPU 的取指决策：
     // 跳转标志为真（jal/jalr 或分支成立）时 PC 直接装入目标地址，
     // 否则 PC+4 顺序执行下一条（定长 4 字节、字节寻址，所以加 4 不是加 1）。
@@ -83,6 +88,16 @@ class InstructionFetch extends Module {
 
      }  
 
+    //空白处只需决定指令有效时下一个pc是多少,因为无效时保持原来的pc不变，只用关注变化就行
+
+    /*如果要求跳转：
+          下一拍 PC = 跳转地址
+      否则：
+          下一拍 PC = 当前 PC + 4   
+          
+   */
+
+    // la1(InstructionFetch) end
 
 
 

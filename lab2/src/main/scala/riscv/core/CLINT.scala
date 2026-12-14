@@ -117,6 +117,8 @@ class CLINT extends Module {
     io.jump_address,
     io.instruction_address + 4.U,
   )
+  // 实验留白：分情况考虑硬件中断、ecall/ebreak、mret、默认输出；每条分支需完整驱动输出。实验规定ecall时mepc=PC+4，这是教学简化。
+  //lab2(CLINTCSR)
   // 【重点】决策优先级：硬件中断 > ecall/ebreak > mret > 默认无事。
   // 这样排的原因：硬件中断是异步事件、本拍不处理请求还在但会推迟；
   // ecall/mret 是当前指令本身的语义，若同拍有硬件中断且 MIE 开着，

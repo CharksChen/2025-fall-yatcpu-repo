@@ -58,6 +58,8 @@ class Timer extends Module {
   val enabled = RegInit(true.B)
   io.debug_enabled := enabled
 
+  // 实验留白：补全MMIO读写、按strobe写寄存器、计数器更新与中断脉冲。TimerTest验证0x4写limit和0x8写0关闭定时器。
+  //lab2(CLINTCSR)
   // 【重点】读通路是纯组合 MuxLookup：地址偏移命中哪个寄存器就直出其现值，
   // 未命中的偏移读 0；没有读使能信号，地址对了数据就摆在 read_data 上，
   // CPU 是否采用由它自己的 load 逻辑决定。enabled 是 Bool，读出时扩展为 0/1。
@@ -114,4 +116,5 @@ class Timer extends Module {
   // 不是到 limit 才发一拍脉冲；limit<10 时阈值取 limit 本身，避免无符号下溢。
   val threshold = Mux(limit >= 10.U, limit - 10.U, limit)
   io.signal_interrupt := enabled && (count >= threshold)
+  //finish the read-write for count,limit,enabled. And produce appropriate signal_interrupt
 }

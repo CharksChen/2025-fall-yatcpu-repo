@@ -79,6 +79,22 @@ class CPU extends Module {
   // 译码只吃一条指令，全部控制信号由它组合生成
   id.io.instruction := inst_fetch.io.instruction
 
+  // lab1(cpu)
+  // 以下 7 根线是 lab1 要求补全的连线：把 Execute 模块的 7 个输入接到正确的来源。
+  // 补完后 Execute 的每个输入都有了驱动——Chisel 里输入悬空编译会报错，所以
+  // 漏接任何一根线都过不了编译；按数据通路图分三组记：指令与 PC 来自取指模块，
+  // 两个源操作数来自寄存器堆，立即数与两个选择信号来自译码模块。
+   
+ /*
+| 执行模块输入 | 需要什么 | 谁能提供 |
+| `instruction` | 当前指令，供 ALU 控制和分支判断使用 | 取指模块 |
+| `instruction_address` | 当前 PC，供地址计算使用 | 取指模块 |
+| `reg1_data` | 第一个源寄存器中的值 | 寄存器堆 |
+| `reg2_data` | 第二个源寄存器中的值 | 寄存器堆 |
+| `immediate` | 提取并扩展后的立即数 | 译码模块 |
+| `aluop1_source` | ALU 第一个输入选什么 | 译码模块 |
+| `aluop2_source` | ALU 第二个输入选什么 | 译码模块 |
+ */  
   // 【重点】这七根线是 lab1 要补全的接线，验收必问，逐根说清来源：
   // ① instruction：Execute 要自己切 opcode/funct3/funct7 选运算、判跳转，
   //    所以整条指令也要送一份过去，不能只靠译码的控制信号。
@@ -99,6 +115,7 @@ class CPU extends Module {
   ex.io.immediate           := id.io.ex_immediate
   ex.io.aluop1_source       := id.io.ex_aluop1_source
   ex.io.aluop2_source       := id.io.ex_aluop2_source
+  // lab1(cpu) end
   
 
 
